@@ -1,0 +1,429 @@
+<!-- index.html -->
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <title>Hex Board Game</title>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width" />
+    <style>
+      body {
+        margin: 0;
+        overflow: hidden;
+        background-color: #333;
+        font-family: Arial, sans-serif;
+      }
+      canvas {
+        display: block;
+      }
+
+      #hud {
+        position: fixed;
+        top: 10px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(0, 0, 0, 0.7);
+        color: #fff;
+        padding: 6px 12px;
+        border-radius: 8px;
+        font-size: 13px;
+        text-align: center;
+        z-index: 9;
+        user-select: none;
+        pointer-events: none;
+      }
+      #hud div {
+        margin: 2px 0;
+      }
+
+      /* Hover tooltip (stats only) */
+      #unitPopup {
+        position: fixed;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(0, 0, 0, 0.85);
+        color: #fff;
+        padding: 12px 16px;
+        border-radius: 8px;
+        max-width: 420px;
+        display: none;
+        z-index: 10;
+        box-shadow: 0 0 10px rgba(0, 0, 0, 0.7);
+        pointer-events: none; /* hover-only display */
+      }
+
+      #unitPopup h2 {
+        margin: 0 0 8px;
+        font-size: 18px;
+      }
+
+      #unitPopup .stats {
+        font-size: 13px;
+        line-height: 1.4;
+        white-space: pre-line;
+      }
+
+      /* AI reasoning panel on the right */
+      #aiPanel {
+        position: fixed;
+        top: 60px;
+        right: 10px;
+        width: 280px;
+        max-height: 75vh;
+        overflow-y: auto;
+        background: rgba(0, 0, 0, 0.75);
+        color: #fff;
+        font-size: 12px;
+        padding: 8px 10px;
+        border-radius: 8px;
+        z-index: 8;
+      }
+
+      #aiPanel h3 {
+        margin: 0 0 6px;
+        font-size: 14px;
+        text-align: center;
+      }
+
+      #aiLog {
+        font-size: 12px;
+        line-height: 1.4;
+      }
+
+      /* Power step banner */
+      #powerStepPanel {
+        position: fixed;
+        bottom: 10px;
+        right: 10px;
+        background: rgba(0, 0, 0, 0.85);
+        color: #fff;
+        padding: 8px 12px;
+        border-radius: 8px;
+        font-size: 12px;
+        display: none;
+        z-index: 11;
+      }
+
+      #powerStepPanel button {
+        margin-left: 8px;
+        padding: 3px 8px;
+        font-size: 12px;
+        border-radius: 4px;
+        border: none;
+        cursor: pointer;
+      }
+
+      #powerStepPanel button:hover {
+        opacity: 0.9;
+      }
+
+      /* Deck panel */
+      #deckPanel {
+        position: fixed;
+        left: 10px;
+        bottom: 10px;
+        width: 320px;
+        max-height: 45vh;
+        overflow: auto;
+        background: rgba(0, 0, 0, 0.75);
+        color: #fff;
+        font-size: 12px;
+        padding: 10px;
+        border-radius: 8px;
+        z-index: 8;
+        display: none;
+      }
+      #deckPanel h3 {
+        margin: 0 0 8px;
+        font-size: 14px;
+      }
+      #deckPanel .sectionTitle {
+        margin-top: 10px;
+        font-weight: bold;
+        text-decoration: underline;
+      }
+      #deckPanel .cardLine {
+        margin: 2px 0;
+      }
+
+      /* Player hand panel */
+      #playerHandPanel {
+        position: fixed;
+        left: 10px;
+        top: 60px;
+        width: 300px;
+        max-height: 40vh;
+        overflow-y: auto;
+        background: rgba(0, 20, 60, 0.88);
+        color: #fff;
+        font-size: 12px;
+        padding: 10px;
+        border-radius: 8px;
+        z-index: 8;
+        display: none;
+        border: 1px solid rgba(80, 140, 255, 0.4);
+      }
+      #playerHandPanel h3 {
+        margin: 0 0 6px;
+        font-size: 14px;
+        text-align: center;
+        color: #aaddff;
+      }
+      #playerHandPanel .sectionTitle {
+        margin-top: 8px;
+        font-weight: bold;
+        text-decoration: underline;
+        color: #aaddff;
+      }
+      #playerHandPanel .cardLine {
+        margin: 2px 0;
+        cursor: default;
+      }
+      #playerHandPanel .cardLine:hover {
+        background: rgba(255,255,255,0.08);
+        border-radius: 3px;
+      }
+
+      /* AI hand panel */
+      #aiHandPanel {
+        position: fixed;
+        right: 300px;
+        top: 60px;
+        width: 220px;
+        background: rgba(40, 10, 10, 0.85);
+        color: #fff;
+        font-size: 12px;
+        padding: 10px;
+        border-radius: 8px;
+        z-index: 8;
+        display: none;
+        border: 1px solid rgba(255, 100, 80, 0.4);
+      }
+      #aiHandPanel h3 {
+        margin: 0 0 6px;
+        font-size: 14px;
+        text-align: center;
+        color: #ffaaaa;
+      }
+      #aiHandPanel .sectionTitle {
+        margin-top: 6px;
+        font-weight: bold;
+        color: #ffaaaa;
+      }
+
+      /* Home / Settings overlays */
+      .overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.82);
+        z-index: 100;
+        display: none;
+        color: #fff;
+      }
+      .overlay .panel {
+        width: min(520px, calc(100% - 32px));
+        margin: 70px auto;
+        background: rgba(20, 20, 20, 0.96);
+        border-radius: 12px;
+        padding: 18px 18px 16px;
+        box-shadow: 0 0 16px rgba(0, 0, 0, 0.6);
+      }
+      .overlay h1 {
+        margin: 0 0 14px;
+        font-size: 22px;
+        text-align: center;
+      }
+      .overlay .btnRow {
+        display: flex;
+        gap: 10px;
+        justify-content: center;
+        flex-wrap: wrap;
+        margin-top: 12px;
+      }
+      .overlay button {
+        background: #2c73ff;
+        border: none;
+        color: #fff;
+        padding: 10px 14px;
+        border-radius: 10px;
+        font-size: 14px;
+        cursor: pointer;
+        min-width: 150px;
+      }
+      .overlay button.secondary {
+        background: #444;
+      }
+      .overlay button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+
+      .field {
+        margin: 10px 0;
+      }
+      .field label {
+        display: block;
+        font-size: 13px;
+        opacity: 0.95;
+        margin-bottom: 6px;
+      }
+      .field input[type="text"],
+      .field textarea,
+      .field select {
+        width: 100%;
+        box-sizing: border-box;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        background: rgba(0, 0, 0, 0.35);
+        color: #fff;
+        padding: 10px;
+        font-size: 13px;
+        outline: none;
+      }
+      .field textarea {
+        min-height: 70px;
+        resize: vertical;
+      }
+      .hint {
+        font-size: 12px;
+        opacity: 0.8;
+        margin-top: 6px;
+        line-height: 1.35;
+      }
+      .smallNote {
+        font-size: 12px;
+        opacity: 0.85;
+        margin-top: 10px;
+      }
+      .mono {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
+          "Courier New", monospace;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- HUD: -->
+    <div id="hud">
+      <div id="roundInfo"></div>
+      <div id="turnInfo"></div>
+      <div id="gloryInfo"></div>
+    </div>
+
+    <!-- Hover-only stats tooltip -->
+    <div id="unitPopup">
+      <div id="unitPopupContent"></div>
+    </div>
+
+    <!-- Player hand panel -->
+    <div id="playerHandPanel"></div>
+
+    <!-- AI hand counts panel -->
+    <div id="aiHandPanel"></div>
+
+    <!-- AI reasoning / logic panel -->
+    <div id="aiPanel">
+      <h3>AI Reasoning</h3>
+      <div id="aiLog">Waiting for AI activation.</div>
+    </div>
+
+    <!-- Player deck panel -->
+    <div id="deckPanel">
+      <h3>Player Deck</h3>
+      <div id="deckPanelBody" class="mono"></div>
+    </div>
+
+    <!-- Power step panel -->
+    <div id="powerStepPanel">
+      Power Step: play ploys/upgrades by clicking your cards.
+      <button id="endPowerStepBtn">End Power Step</button>
+    </div>
+
+    <!-- Home overlay -->
+    <div id="homeOverlay" class="overlay">
+      <div class="panel">
+        <h1>Warhammer Underworlds (Prototype)</h1>
+        <div class="btnRow">
+          <button id="btnStartGame">Start Game</button>
+          <button id="btnContinueGame">Continue Game</button>
+          <button id="btnSettings" class="secondary">Settings</button>
+        </div>
+        <div class="smallNote">
+          Tip: Your Settings (deck links, AI deck mode) are saved. Continue is available after a save exists.
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings overlay -->
+    <div id="settingsOverlay" class="overlay">
+      <div class="panel">
+        <h1>Settings</h1>
+
+        <div class="field">
+          <label for="playerDeckLinkInput">Player deck (UnderworldsDB shared link)</label>
+          <input
+            id="playerDeckLinkInput"
+            type="text"
+            placeholder="https://www.underworldsdb.com/shared.php?deck=0,EK1,...&warband=...&format=..."
+          />
+          <div class="hint">
+            We parse the <span class="mono">deck=</span> list and translate it using <span class="mono">library.csv</span>.
+            This only applies when you Start a new game (it won’t overwrite an in-progress game).
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="aiDeckModeSelect">AI deck mode</label>
+          <select id="aiDeckModeSelect">
+            <option value="default">Default</option>
+            <option value="random">Random</option>
+            <option value="preset">Preset (UnderworldsDB link)</option>
+          </select>
+          <div class="hint">
+            This currently affects the shown AI deck list (and is saved for future deck logic).
+          </div>
+        </div>
+
+        <div class="field" id="aiDeckLinkField">
+          <label for="aiDeckLinkInput">AI preset deck link (UnderworldsDB shared link)</label>
+          <input
+            id="aiDeckLinkInput"
+            type="text"
+            placeholder="https://www.underworldsdb.com/shared.php?deck=0,EK1,..."
+          />
+        </div>
+
+        <div class="field">
+          <label for="aiDifficultySelect">AI Difficulty</label>
+          <select id="aiDifficultySelect">
+            <option value="easy">Easy – random actions, never plays cards</option>
+            <option value="medium" selected>Medium – greedy heuristic, plays healing cards</option>
+            <option value="hard">Hard – threat-aware, plays heals &amp; attack buffs</option>
+            <option value="max">Max – full strategic evaluation, plays all beneficial cards</option>
+          </select>
+          <div class="hint">
+            <b>Max:</b> the AI scores every possible action with multi-factor lookahead (kill priority,
+            positional pressure, card synergies, fighter protection) and automatically plays power cards
+            that give a net benefit each power step.
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Preview</label>
+          <textarea id="settingsPreview" readonly class="mono"></textarea>
+          <div class="hint">
+            If a card ID isn’t found in <span class="mono">library.csv</span>, it will show as <span class="mono">[Unknown]</span>.
+          </div>
+        </div>
+
+        <div class="btnRow">
+          <button id="btnSaveSettings">Save</button>
+          <button id="btnCloseSettings" class="secondary">Back</button>
+        </div>
+      </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script type="module" src="main.js"></script>
+  </body>
+</html>
